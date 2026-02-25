@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Flappy Bird on Play.fun</title>
-  <meta name="x-ogp-key" content="YOUR_DEV_API_KEY_HERE" />
+  <meta name="x-ogp-key" content="69346d58-d7c4-41ef-a2f7-fb129dbe7ee4" />
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.js"></script> [](grok_render_citation_card_json={"cardIds":["a57849","6a2056"]})
   <script src="https://sdk.play.fun"></script> [](grok_render_citation_card_json={"cardIds":["6d3ee1","1a288d"]})
   <style>
