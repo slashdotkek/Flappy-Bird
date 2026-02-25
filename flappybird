@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flappy Bird on Play.fun</title>
+  <meta name="x-ogp-key" content="YOUR_DEV_API_KEY_HERE" />
+  <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.js"></script> [](grok_render_citation_card_json={"cardIds":["a57849","6a2056"]})
+  <script src="https://sdk.play.fun"></script> [](grok_render_citation_card_json={"cardIds":["6d3ee1","1a288d"]})
+  <style>
+    body { margin: 0; padding: 0; overflow: hidden; background: #70c5ce; display: flex; justify-content: center; align-items: center; height: 100vh; font-family: Arial, sans-serif; }
+    #game-container { position: relative; }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+  <script>
+    // Globals
+    let ogp;
+    let game;
+    let bird, pipes, scores, platforms, score = 0, scoreText, gameOverText, gameOver = false, pipeTimer;
+
+    const config = {
+      type: Phaser.AUTO,
+      width: 400,
+      height: 600,
+      parent: 'game-container',
+      scale: {
+        mode: Phaser.Scale.FIT,
+        autoCenter: Phaser.Scale.CENTER_BOTH
+      },
+      physics: {
+        default: 'arcade',
+        arcade: {
+          gravity: { y: 500 },
+          debug: false
+        }
+      },
+      scene: {
+        preload: preload,
+        create: create,
+        update: update
+      },
+      backgroundColor: '#71c5cf'
+    };
+
+    game = new Phaser.Game(config);
+
+    function preload() {
+      // No external assets needed - using shapes!
+    }
+
+    function create() {
+      const scene = this;
+
+      // Background gradient
+      const bg = this.add.graphics();
+      bg.fillGradientStyle(0x87CEEB, 0x87CEEB, 0x98D8E9, 0xE0F6FF, 1);
+      bg.fillRect(0, 0, 400, 600);
+
+      // Ground
+      const groundGraphics = this.add.graphics();
+      groundGraphics.fillStyle(0xDED895);
+      groundGraphics.fillRect(0, 550, 400, 50);
+
+      // Platforms (ground & ceiling colliders)
+      platforms = this.physics.add.staticGroup();
+      const ground = platforms.create(200, 575, null);
+      ground.body.setSize(400, 50);
+      const ceiling = platforms.create(200, 25, null);
+      ceiling.body.setSize(400, 50);
+
+      // Bird
+      bird = this.add.circle(100, 300, 22, 0xFFD700);
+      this.physics.add.existing(bird);
+      bird.body.setCollideWorldBounds(false);
+      bird.body.setCircle(20);
+
+      // Pipes & scores groups
+      pipes = this.physics.add.group();
+      scores = this.physics.add.group();
+
+      // Collisions & overlaps
+      this.physics.add.collider(bird, pipes, endGame, null, this);
+      this.physics.add.collider(bird, platforms, endGame, null, this);
+      this.physics.add.overlap(bird, scores, hitScore, null, this);
+
+      // Score text
+      scoreText = this.add.text(200, 80, '0', {
+        fontSize: '64px',
+        fontFamily: 'Arial Black',
+        fill: '#000',
+        stroke: '#fff',
+        strokeThickness: 8
+      }).setOrigin(0.5).setScrollFactor(0);
+
+      // Game over text
+      gameOverText = this.add.text(200, 300, 'GAME OVER\nScore: 0\n\nTap/Click or SPACE\nto Play Again', {
+        fontSize: '28px',
+        align: 'center',
+        fontFamily: 'Arial',
+        fill: '#fff',
+        stroke: '#000',
+        strokeThickness: 6,
+        lineSpacing: 8
+      }).setOrigin(0.5).setVisible(false).setScrollFactor(0);
+
+      // Input
+      this.input.on('pointerdown', flap);
+      this.input.keyboard.on('keydown-SPACE', flap);
+
+      // Init Play Fun SDK
+      ogp = new OpenGameSDK({
+        ui: {
+          usePointsWidget: true,
+          useCustomUI: false,
+          theme: 'system'
+        }
+      });
+      ogp.init({ gameId: 'YOUR_GAME_ID_HERE' })
+        .then(() => {
+          console.log('Play Fun SDK ready!');
+        })
+        .catch(console.error); [](grok_render_citation_card_json={"cardIds":["dca5f6","e98c64","11f2f5"]})
+
+      // Start pipes
+      pipeTimer = this.time.addEvent({
+        delay: 1600,
+        callback: addPipe,
+        args: [this],
+        loop: true
+      });
+    }
+
+    function update() {
+      if (gameOver) return;
+
+      // Bird rotation
+      if (bird.angle < 20) {
+        bird.angle += 2;
+      }
+
+      // Cleanup off-screen pipes/scores
+      pipes.children.entries.forEach(pipe => {
+        if (pipe.x < -100) {
+          pipe.destroy();
+        }
+      });
+      scores.children.entries.forEach(zone => {
+        if (zone.x < -100) {
+          zone.destroy();
+        }
+      });
+    }
+
+    function flap() {
+      if (gameOver) {
+        restart();
+        return;
+      }
+      bird.body.velocity.y = -350;
+      bird.angle = -20;
+    }
+
+    function addPipe(scene) {
+      const x = 450;
+      const pipeY = Phaser.Math.Between(250, 350);
+      const gap = 180;
+      const thickness = 72;
+      const PIPE_VEL = -220;
+
+      // Top pipe
+      const topPipe = scene.add.rectangle(x, pipeY - gap / 2 - 160, thickness, 320, 0x4ECDC4);
+      scene.physics.add.existing(topPipe);
+      topPipe.body.immovable = true;
+      topPipe.body.velocity.x = PIPE_VEL;
+      pipes.add(topPipe);
+
+      // Bottom pipe
+      const bottomPipe = scene.add.rectangle(x, pipeY + gap / 2 + 160, thickness, 320, 0x4ECDC4);
+      scene.physics.add.existing(bottomPipe);
+      bottomPipe.body.immovable = true;
+      bottomPipe.body.velocity.x = PIPE_VEL;
+      pipes.add(bottomPipe);
+
+      // Score zone (thin trigger in gap)
+      const scoreZone = scene.add.zone(x, pipeY, 50, gap + 50);
+      scene.physics.add.existing(scoreZone);
+      scoreZone.body.setSize(30, gap + 50);
+      scoreZone.body.velocity.x = PIPE_VEL;
+      scoreZone.scored = false;
+      scores.add(scoreZone);
+    }
+
+    function hitScore(bird, zone) {
+      if (zone.scored) return;
+      zone.scored = true;
+      score++;
+      scoreText.setText(score);
+      // Award points: base 50 + score multiplier for progression
+      ogp.addPoints(50 + score * 5); [](grok_render_citation_card_json={"cardIds":["aa2904"]})
+    }
+
+    function endGame(bird, obj) {
+      gameOver = true;
+      bird.setTint(0xff0000);
+      gameOverText.setText('GAME OVER\nScore: ' + score + '\n\nTap/Click or SPACE\nto Play Again');
+      gameOverText.setVisible(true);
+      // Commit points & show rewards modal
+      ogp.endGame().catch(console.error); [](grok_render_citation_card_json={"cardIds":["503627"]})
+    }
+
+    function restart() {
+      // Reset
+      bird.destroy();
+      pipes.clear(true, true);
+      scores.clear(true, true);
+      score = 0;
+      scoreText.setText('0');
+      gameOverText.setVisible(false);
+      gameOver = false;
+
+      // Recreate bird
+      bird = game.scene.scenes[0].add.circle(100, 300, 22, 0xFFD700);
+      game.scene.scenes[0].physics.add.existing(bird);
+      bird.body.setVelocity(0, 0);
+      bird.setTint(0xffffff);
+      bird.body.setCircle(20);
+    }
+  </script>
+</body>
+</html>
